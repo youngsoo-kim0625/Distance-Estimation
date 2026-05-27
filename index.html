@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>민사고 출발 거리 안내기</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #1e3a8a;
+            margin-top: 0;
+        }
+        .info-box {
+            background-color: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+            border-radius: 0 8px 8px 0;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+        }
+        select {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: #fff;
+            margin-bottom: 20px;
+        }
+        .result-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            display: none;
+        }
+        .result-card h3 {
+            margin: 0 0 10px 0;
+            color: #0f172a;
+        }
+        .distance {
+            font-size: 2em;
+            font-weight: bold;
+            color: #dc2626;
+            margin: 10px 0;
+        }
+        .note {
+            font-size: 0.85em;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📍 민사고 출발 거리 안내 서비스</h2>
+    
+    <div class="info-box">
+        <strong>출발지:</strong> 민족사관고등학교 (강원특별자치도 횡성군 안흥면 봉화로 466)
+    </div>
+
+    <label for="region-select">지역(도) 선택</label>
+    <select id="region-select" onchange="updateDestinations()">
+        <option value="">-- 지역을 선택하세요 --</option>
+        <option value="gangwon">강원특별자치도 (18개 시·군)</option>
+        <option value="gyeonggi">경기도 (31개 시·군)</option>
+        <option value="chungbuk">충청북도 (11개 시·군)</option>
+    </select>
+
+    <label for="dest-select">목적지(시청/군청) 선택</label>
+    <select id="dest-select" disabled onchange="showDistance()">
+        <option value="">-- 지역을 먼저 선택하세요 --</option>
+    </select>
+
+    <div id="result" class="result-card">
+        <h3 id="result-title">목적지</h3>
+        <div class="distance"><span id="result-km">0</span> km</div>
+        <p class="note">※ 본 거리는 대략적인 주행 기준 거리이며, 경로 및 도로 상황에 따라 차이가 발생할 수 있습니다.</p>
+    </div>
+</div>
+
+<script>
+// 거리 데이터 (민사고 기준 대략적인 도로 주행 거리 데이터)
+const distanceData = {
+    gangwon: [
+        { name: "횡성군청", km: 24 },
+        { name: "원주시청", km: 38 },
+        { name: "평창군청", km: 41 },
+        { name: "홍천군청", km: 55 },
+        { name: "영월군청", km: 62 },
+        { name: "정선군청", km: 82 },
+        { name: "춘천시청", km: 86 },
+        { name: "강릉시청", km: 92 },
+        { name: "인제군청", km: 101 },
+        { name: "양구군청", km: 112 },
+        { name: "태백시청", km: 122 },
+        { name: "동해시청", km: 124 },
+        { name: "화천군청", km: 124 },
+        { name: "속초시청", km: 126 },
+        { name: "삼척시청", km: 128 },
+        { name: "양양군청", km: 129 },
+        { name: "철원군청", km: 162 },
+        { name: "고성군청", km: 178 }
+    ],
+    gyeonggi: [
+        { name: "양평군청", km: 68 },
+        { name: "여주시청", km: 74 },
+        { name: "가평군청", km: 94 },
+        { name: "이천시청", km: 96 },
+        { name: "광주시청", km: 102 },
+        { name: "남양주시청", km: 104 },
+        { name: "하남시청", km: 112 },
+        { name: "구리시청", km: 116 },
+        { name: "성남시청", km: 118 },
+        { name: "용인시청", km: 119 },
+        { name: "포천시청", km: 122 },
+        { name: "안성시청", km: 132 },
+        { name: "의정부시청", km: 134 },
+        { name: "동두천시청", km: 142 },
+        { name: "의왕시청", km: 142 },
+        { name: "양주시청", km: 144 },
+        { name: "수원시청", km: 144 },
+        { name: "과천시청", km: 145 },
+        { name: "평택시청", km: 146 },
+        { name: "군포시청", km: 146 },
+        { name: "안양시청", km: 148 },
+        { name: "연천군청", km: 154 },
+        { name: "고양시청", km: 156 },
+        { name: "오산시청", km: 156 },
+        { name: "광명시청", km: 158 },
+        { name: "안산시청", km: 162 },
+        { name: "시흥시청", km: 166 },
+        { name: "부천시청", km: 168 },
+        { name: "파주시청", km: 168 },
+        { name: "화성시청", km: 172 },
+        { name: "김포시청", km: 178 }
+    ],
+    chungbuk: [
+        { name: "제천시청", km: 64 },
+        { name: "단양군청", km: 86 },
+        { name: "충주시청", km: 94 },
+        { name: "음성군청", km: 114 },
+        { name: "진천군청", km: 132 },
+        { name: "괴산군청", km: 134 },
+        { name: "증평군청", km: 138 },
+        { name: "청주시청", km: 154 },
+        { name: "보은군청", km: 168 },
+        { name: "옥천군청", km: 192 },
+        { name: "영동군청", km: 222 }
+    ]
+};
+
+function updateDestinations() {
+    const regionSelect = document.getElementById("region-select");
+    const destSelect = document.getElementById("dest-select");
+    const resultCard = document.getElementById("result");
+    
+    const selectedRegion = regionSelect.value;
+    
+    // 초기화
+    destSelect.innerHTML = '<option value="">-- 목적지를 선택하세요 --</option>';
+    resultCard.style.display = "none";
+    
+    if (!selectedRegion) {
+        destSelect.disabled = true;
+        return;
+    }
+    
+    // 선택된 지역 데이터 가져와서 거리순으로 정렬
+    const destinations = distanceData[selectedRegion];
+    destinations.sort((a, b) => a.km - b.km);
+    
+    destinations.forEach(dest => {
+        const option = document.createElement("option");
+        option.value = dest.km;
+        option.textContent = `${dest.name} (${dest.km} km)`;
+        destSelect.appendChild(option);
+    });
+    
+    destSelect.disabled = false;
+}
+
+function showDistance() {
+    const destSelect = document.getElementById("dest-select");
+    const resultCard = document.getElementById("result");
+    const resultTitle = document.getElementById("result-title");
+    const resultKm = document.getElementById("result-km");
+    
+    const selectedText = destSelect.options[destSelect.selectedIndex].text;
+    const selectedKm = destSelect.value;
+    
+    if (!selectedKm) {
+        resultCard.style.display = "none";
+        return;
+    }
+    
+    const targetName = selectedText.split(" (")[0];
+    resultTitle.textContent = `민사고 ➔ ${targetName}`;
+    resultKm.textContent = selectedKm;
+    resultCard.style.display = "block";
+}
+</script>
+
+</body>
+</html>
